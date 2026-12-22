@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projeto Casa Conectada — Elvis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --content: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #eff6ff;
+      --secondary-foreground: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+    html.dark {
+      --background: #0b1120;
+      --content: #111827;
+      --card: #162033;
+      --border: #26334a;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #93c5fd;
+      --success: #22c55e;
+      --warning: #f59e0b;
+    }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .tab-panel { display: block !important; page-break-inside: avoid; margin-bottom: 24px; }
+    }
+    .tab-btn[aria-selected="true"] {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+  </style>
+  <script>
+    (function () {
+      const saved = localStorage.getItem('casa_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+            <span>Casa Térrea ~69 m² + Varanda</span>
+            <span>•</span>
+            <span>Alexa + NEO Avant / Tuya + Zigbee 3.0</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">
+            Projeto Casa Conectada &amp; Segurança — Elvis
+          </h1>
+          <p class="text-sm text-[var(--muted-foreground)] max-w-2xl">
+            Guia completo de compras, arquitetura de conexões, mapeamento de interruptores da planta, segurança para os 8 acessos e checklist de instalação.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 no-print shrink-0">
+          <button id="btn-theme" type="button" class="px-3 py-2 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-85 transition cursor-pointer" title="Alternar tema claro/escuro">
+            Tema
+          </button>
+          <button id="btn-reset" type="button" class="px-3 py-2 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
+            Restaurar padrão
+          </button>
+          <button onclick="window.print()" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+            Imprimir / PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Bar -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-[var(--border)]">
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Itens Selecionados</div>
+          <div id="kpi-selected" class="text-lg font-bold tabular-nums mt-0.5">0 itens</div>
+          <div id="kpi-units" class="text-xs text-[var(--muted-foreground)]">0 unidades</div>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Estimativa Mínima</div>
+          <div id="kpi-min" class="text-lg font-bold tabular-nums mt-0.5 text-[var(--primary)]">R$ 0</div>
+          <div class="text-xs text-[var(--muted-foreground)]">valores de referência</div>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Estimativa Máxima</div>
+          <div id="kpi-max" class="text-lg font-bold tabular-nums mt-0.5">R$ 0</div>
+          <div class="text-xs text-[var(--muted-foreground)]">conforme modelo escolhido</div>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span>Progresso Comprado</span>
+            <span id="kpi-pct" class="font-semibold text-[var(--foreground)] tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--border)] mt-2 overflow-hidden">
+            <div id="kpi-bar" class="h-full rounded-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="kpi-bought" class="text-xs text-[var(--muted-foreground)] mt-1.5">0 de 0 comprados</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1 no-print" role="tablist" aria-label="Seções do projeto">
+      <button role="tab" aria-selected="true" data-tab="compras" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition cursor-pointer">
+        1. Lista de Compras
+      </button>
+      <button role="tab" aria-selected="false" data-tab="arquitetura" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition cursor-pointer">
+        2. Conexões &amp; Planta
+      </button>
+      <button role="tab" aria-selected="false" data-tab="seguranca" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition cursor-pointer">
+        3. Segurança &amp; Rotinas Alexa
+      </button>
+      <button role="tab" aria-selected="false" data-tab="checklist" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition cursor-pointer">
+        4. Checklist de Instalação
+      </button>
+    </nav>
+
+    <!-- TAB 1: LISTA DE COMPRAS -->
+    <section id="tab-compras" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Filtrar:</span>
+          <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Todos</button>
+          <button type="button" data-filter="essencial" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">Fase 1 (Essencial)</button>
+          <button type="button" data-filter="seguranca" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">Segurança</button>
+          <button type="button" data-filter="opcional" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">Opcionais / Fase 2</button>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)]">
+          Marque <strong>Incluir</strong> para calcular o orçamento e <strong>Comprado</strong> para acompanhar.
+        </div>
+      </div>
+
+      <div id="shopping-list" class="space-y-4"></div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-2 shadow-sm">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">Já possui</span>
+          <h3 class="text-sm font-bold">Integração do Portão Wi-Fi Existente</h3>
+        </div>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+          Identifique qual app o módulo do seu portão usa hoje (<strong>Tuya / Smart Life</strong>, <strong>eWeLink</strong>, <strong>PPA Contatto</strong>, <strong>Garen Setup</strong> ou <strong>Intelbras</strong>) e ative a Skill correspondente na Alexa.
+          <strong>Importante:</strong> ative o <strong>código PIN de voz (4 dígitos)</strong> no app Alexa para impedir que alguém de fora abra o portão gritando pela janela.
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 2: ARQUITETURA & PLANTA -->
+    <section id="tab-arquitetura" class="tab-panel hidden space-y-5">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 shadow-sm">
+        <div>
+          <h2 class="text-base font-bold">Como Tudo Vai Se Conectar</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            Ecossistema unificado: Elétrica + Sensores no app NEO Avant/Tuya, Câmeras na mesma marca (Tapo ou Intelbras), tudo centralizado na Echo Show 15.
+          </p>
+        </div>
+
+        <div class="w-full overflow-x-auto pb-2">
+          <svg viewBox="0 0 860 360" class="w-full min-w-[680px] h-auto" role="img" aria-label="Diagrama de conexão dos dispositivos da casa inteligente">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+              </marker>
+            </defs>
+
+            <rect x="20" y="20" width="210" height="68" rx="12" fill="var(--content)" stroke="var(--warning)" stroke-width="2" />
+            <text x="125" y="46" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Nobreak / Mini UPS</text>
+            <text x="125" y="66" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Backup contra queda de luz</text>
+
+            <rect x="305" y="20" width="240" height="68" rx="12" fill="var(--content)" stroke="var(--primary)" stroke-width="2" />
+            <text x="425" y="46" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Roteador Wi-Fi 6</text>
+            <text x="425" y="66" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">2.4 GHz (IoT) + 5 GHz (Geral)</text>
+
+            <rect x="615" y="20" width="225" height="68" rx="12" fill="var(--content)" stroke="var(--success)" stroke-width="2" />
+            <text x="727" y="46" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Hub Zigbee 3.0</text>
+            <text x="727" y="66" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">NEO Avant / Tuya (Local)</text>
+
+            <line x1="230" y1="54" x2="302" y2="54" stroke="var(--muted-foreground)" stroke-width="1.8" marker-end="url(#arrow)" />
+            <path d="M 125 88 L 125 104 L 727 104 L 727 91" fill="none" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+            <line x1="545" y1="54" x2="612" y2="54" stroke="var(--muted-foreground)" stroke-width="1.8" marker-end="url(#arrow)" />
+
+            <rect x="20" y="140" width="245" height="82" rx="12" fill="var(--content)" stroke="var(--primary)" stroke-width="2" />
+            <text x="142" y="168" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Echo Show 15 (2ª Gen)</text>
+            <text x="142" y="187" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Central Sala/Cozinha • Tela 15,6"</text>
+            <text x="142" y="206" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Voz + Painel + Câmeras ao vivo</text>
+
+            <rect x="295" y="140" width="260" height="82" rx="12" fill="var(--content)" stroke="var(--border)" stroke-width="1.8" />
+            <text x="425" y="166" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Dispositivos Wi-Fi 2.4 GHz</text>
+            <text x="425" y="186" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">• 3x Echo Pop/Dot (Quartos + BWC)</text>
+            <text x="425" y="205" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">• Câmeras Externas + Portão Wi-Fi</text>
+
+            <rect x="585" y="140" width="255" height="82" rx="12" fill="var(--content)" stroke="var(--success)" stroke-width="1.8" />
+            <text x="712" y="166" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Rede Mesh Zigbee 3.0</text>
+            <text x="712" y="186" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">• 8x Sensores Porta/Janela (1-2 anos)</text>
+            <text x="712" y="205" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">• Sirene 100dB + Interruptores Zigbee</text>
+
+            <line x1="360" y1="88" x2="170" y2="137" stroke="var(--muted-foreground)" stroke-width="1.6" marker-end="url(#arrow)" />
+            <line x1="425" y1="88" x2="425" y2="137" stroke="var(--muted-foreground)" stroke-width="1.6" marker-end="url(#arrow)" />
+            <line x1="727" y1="88" x2="727" y2="137" stroke="var(--muted-foreground)" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <rect x="20" y="264" width="390" height="76" rx="12" fill="var(--content)" stroke="var(--border)" stroke-width="1.8" />
+            <text x="215" y="290" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Elétrica NEO Avant / Tuya (Interruptores + Tomadas)</text>
+            <text x="215" y="310" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">1x 8 botões (4x4) • 2x 3 botões (Quartos) • BWC • Tomadas 20A/10A</text>
+            <text x="215" y="328" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Integração via Skill NEO Avant / Smart Life na Alexa</text>
+
+            <rect x="440" y="264" width="400" height="76" rx="12" fill="var(--content)" stroke="var(--border)" stroke-width="1.8" />
+            <text x="640" y="290" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Segurança &amp; Vídeo ao Vivo na Echo Show 15</text>
+            <text x="640" y="310" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">"Alexa, mostre a varanda" • Alerta automático ao detectar pessoa</text>
+            <text x="640" y="328" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Gravação contínua 24h em cartão microSD High Endurance (sem mensalidade)</text>
+
+            <line x1="350" y1="222" x2="260" y2="261" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)" />
+            <line x1="650" y1="222" x2="340" y2="261" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)" />
+            <line x1="480" y1="222" x2="580" y2="261" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)" />
+            <line x1="712" y1="222" x2="690" y2="261" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">Mapeamento do Interruptor 8 Botões (4x4)</h3>
+            <span class="text-xs px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)]">Sala / Cozinha</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Distribuição ideal baseada nos 19 spots, 3 luminárias da varanda e 50m de fita de LED da sua planta:
+          </p>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)]"><strong>Botão 1:</strong> Spots Sala (Fileira A — 4 un.)</div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)]"><strong>Botão 2:</strong> Spots Sala (Fileira B — 4 un.)</div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)]"><strong>Botão 3:</strong> Fitas LED Sala (teto + porta)</div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)]"><strong>Botão 4:</strong> Spots Hall dos Quartos (2 un.)</div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)]"><strong>Botão 5:</strong> Spots Cozinha (5 un.)</div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)]"><strong>Botão 6:</strong> Fitas LED Cozinha (2 rasgos)</div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)]"><strong>Botão 7:</strong> Luminárias Varanda (3 un.)</div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--primary)]"><strong>Botão 8:</strong> Cena "Tudo Off / Sair"</div>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 shadow-sm">
+          <h3 class="text-sm font-bold">Resumo da Planta por Ambiente</h3>
+          <div class="space-y-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] flex justify-between gap-2">
+              <div><strong>Sala (5x4 m) + Cozinha (3x4 m)</strong><div class="text-[var(--muted-foreground)]">Echo Show 15 • Interruptor 8 botões 4x4 • Quadro central</div></div>
+              <span class="font-mono text-[var(--primary)] shrink-0">127V + 220V</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] flex justify-between gap-2">
+              <div><strong>Quarto Esquerdo (4x4 m)</strong><div class="text-[var(--muted-foreground)]">Echo Pop/Dot • Interruptor 3 botões 4x2 • Fita LED sanca + teto</div></div>
+              <span class="font-mono text-[var(--muted-foreground)] shrink-0">127V</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] flex justify-between gap-2">
+              <div><strong>Quarto Direito (4x4 m)</strong><div class="text-[var(--muted-foreground)]">Echo Pop/Dot • Interruptor 3 botões 4x2 • Fita LED sanca + teto</div></div>
+              <span class="font-mono text-[var(--muted-foreground)] shrink-0">127V</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] flex justify-between gap-2">
+              <div><strong>Banheiro — BWC (2,5x2 m)</strong><div class="text-[var(--muted-foreground)]">4 spots • Echo Pop (alto, longe do vapor) • Relé no forro ou interruptor externo</div></div>
+              <span class="font-mono text-[var(--warning)] shrink-0">IP20 atenção</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] flex justify-between gap-2">
+              <div><strong>Varanda &amp; Área Externa</strong><div class="text-[var(--muted-foreground)]">3 luminárias • Câmeras IP66 (Tapo/Intelbras) • Portão Wi-Fi</div></div>
+              <span class="font-mono text-[var(--success)] shrink-0">IP66 externo</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SEGURANÇA & ROTINAS -->
+    <section id="tab-seguranca" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-2 shadow-sm">
+          <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">Camada 1 • Dissuasão</span>
+          <h3 class="text-sm font-bold">Perímetro &amp; Câmeras na Echo Show 15</h3>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Câmeras externas IP66 (TP-Link Tapo ou Intelbras Mibo) com visão noturna colorida, holofote e sirene integrados. Ao detectar <strong>pessoas</strong> à noite, acendem as luminárias da varanda e abrem vídeo ao vivo na tela da Echo Show 15.
+          </p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-2 shadow-sm">
+          <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">Camada 2 • 8 Acessos</span>
+          <h3 class="text-sm font-bold">Sensores Zigbee + Sirene 100 dB</h3>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Os <strong>8 sensores magnéticos Zigbee 3.0</strong> monitoram todas as portas e janelas com bateria de 1–2 anos e resposta imediata. Em caso de violação no modo armado, a sirene interna dispara junto com todas as luzes da casa.
+          </p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-2 shadow-sm">
+          <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">Camada 3 • Acesso</span>
+          <h3 class="text-sm font-bold">Fechadura Digital + Portão com PIN</h3>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Fechadura digital na porta da sala com travamento automático ao fechar. No portão Wi-Fi, configure <strong>PIN de 4 dígitos por voz</strong> na Alexa e rotina de aviso se ficar aberto por mais de 5 minutos à noite.
+          </p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-2 shadow-sm">
+          <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">Camada 4 • Redundância</span>
+          <h3 class="text-sm font-bold">Nobreak na Rede + Gravação Local</h3>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Ligar <strong>Modem + Roteador + Hub Zigbee</strong> em um Nobreak garante que os sensores continuem mandando alerta no celular mesmo se cortarem a energia da rua. Cartão microSD High Endurance grava 24h sem mensalidade.
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 shadow-sm">
+        <h2 class="text-base font-bold">Rotinas Prontas para Configurar na Alexa</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-1">
+            <div class="font-bold text-[var(--primary)]">"Alexa, estou saindo" (Modo Ausente)</div>
+            <p class="text-[var(--muted-foreground)]">Apaga todas as luzes, desliga tomadas selecionadas (TV/bancada) e arma o monitoramento dos 8 sensores. Qualquer abertura dispara sirene + acende todas as luzes + notificação no celular.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-1">
+            <div class="font-bold text-[var(--primary)]">"Alexa, boa noite" (Modo Dormindo)</div>
+            <p class="text-[var(--muted-foreground)]">Apaga Sala, Cozinha e Varanda, reduz brilho das telas, verifica se o portão está fechado e ativa alertas noturnos nos sensores de janelas/portas.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-1">
+            <div class="font-bold text-[var(--primary)]">Pessoa detectada na Varanda / Portão</div>
+            <p class="text-[var(--muted-foreground)]">Câmera detecta pessoa após as 18h → acende as 3 luminárias da varanda por 5 min + Alexa anuncia <em>"Movimento na varanda"</em> + abre câmera na tela da Echo Show 15.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-1">
+            <div class="font-bold text-[var(--primary)]">Modo Viagem (Simulação de Presença)</div>
+            <p class="text-[var(--muted-foreground)]">Acende e apaga luzes da Sala e dos Quartos em horários variados entre 18h30 e 23h quando a casa estiver vazia.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CHECKLIST DE INSTALAÇÃO -->
+    <section id="tab-checklist" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Checklist Técnico para Obra / Eletricista</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              Confira cada item antes da instalação final para evitar retrabalho. Seu progresso fica salvo automaticamente neste navegador.
+            </p>
+          </div>
+          <span id="checklist-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] tabular-nums shrink-0">0 / 0</span>
+        </div>
+        <div id="tech-checklist" class="space-y-2"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'casa_conectada_elvis_v1';
+
+    const DEFAULT_ITEMS = [
+      { id: 'echo15', cat: 'A. Centrais Alexa (Voz + Painel)', name: 'Echo Show 15 (2ª Geração)', place: 'Parede entre Sala e Cozinha', note: 'Central visual 15,6" + Alexa + Fire TV + Hub Zigbee/Matter. Deixar tomada 127V atrás (~1,50m).', qty: 1, min: 2600, max: 3000, tag: 'essencial', selected: true, bought: false },
+      { id: 'echo_quartos', cat: 'A. Centrais Alexa (Voz + Painel)', name: 'Echo Dot (5ª Gen) ou Echo Pop', place: 'Quarto 1 e Quarto 2', note: 'Permite dizer "Alexa, apague a luz" deitado e apagar apenas o quarto onde você está.', qty: 2, min: 300, max: 450, tag: 'essencial', selected: true, bought: false },
+      { id: 'echo_bwc', cat: 'A. Centrais Alexa (Voz + Painel)', name: 'Echo Pop (para Banheiro)', place: 'BWC (alto, longe do box)', note: 'Instalar com suporte de tomada perto da porta, protegido do vapor direto do chuveiro.', qty: 1, min: 250, max: 350, tag: 'essencial', selected: true, bought: false },
+
+      { id: 'router_ax', cat: 'B. Rede Wi-Fi (Estabilidade)', name: 'Roteador Wi-Fi 6 (TP-Link Archer AX53/AX55 ou Twibi AX)', place: 'Próximo ao quadro central', note: 'Estável com dezenas de dispositivos IoT em 2,4 GHz. Ideal para casa térrea compacta.', qty: 1, min: 350, max: 550, tag: 'essencial', selected: true, bought: false },
+      { id: 'router_mesh', cat: 'B. Rede Wi-Fi (Estabilidade)', name: 'Alternativa: Kit Wi-Fi Mesh 2 nós (TP-Link Deco X20/X50)', place: 'Centro da casa + próximo à varanda', note: 'Marque esta opção (e desmarque o roteador único) se o portão ou câmeras externas ficarem longe.', qty: 1, min: 700, max: 1000, tag: 'opcional', selected: false, bought: false },
+
+      { id: 'sw_8', cat: 'C. Interruptores Inteligentes (NEO Avant Preto — Bivolt)', name: 'Interruptor NEO Avant 8 Botões (4x4) — Zigbee ou Wi-Fi', place: 'Sala / Cozinha (caixa 4x4)', note: 'Exige fio neutro e caixa 4x4. Controla Spots Sala A/B, LEDs Sala/Cozinha, Hall, Varanda + 1 tecla de Cena.', qty: 1, min: 180, max: 210, tag: 'essencial', selected: true, bought: false },
+      { id: 'sw_3', cat: 'C. Interruptores Inteligentes (NEO Avant Preto — Bivolt)', name: 'Interruptor NEO Avant 3 Botões (4x2) — Zigbee ou Wi-Fi', place: 'Quarto 1 e Quarto 2', note: 'Exige fio neutro. LED dos botões apagável pelo app para não incomodar à noite.', qty: 2, min: 110, max: 140, tag: 'essencial', selected: true, bought: false },
+      { id: 'sw_bwc', cat: 'C. Interruptores Inteligentes (NEO Avant Preto — Bivolt)', name: 'BWC: Módulo Mini Relé Tuya (forro) OU NEO Avant 1-2 botões (fora)', place: 'Banheiro (BWC)', note: 'Touch IP20 não deve ficar dentro do banheiro úmido. Se o ponto for interno, use módulo mini no forro.', qty: 1, min: 60, max: 120, tag: 'essencial', selected: true, bought: false },
+
+      { id: 'plug_20a', cat: 'D. Tomadas Inteligentes (Tuya / Smart Life c/ Medição)', name: 'Tomada Inteligente 20A Bivolt (127V/220V)', place: 'Cozinha 220V (Geladeira / Bancada)', note: 'Obrigatório ser 20A para geladeira, airfryer ou micro-ondas. Medição de consumo em tempo real.', qty: 3, min: 65, max: 95, tag: 'essencial', selected: true, bought: false },
+      { id: 'plug_10a', cat: 'D. Tomadas Inteligentes (Tuya / Smart Life c/ Medição)', name: 'Tomada Inteligente 10A/16A Bivolt (Embutir 4x2 ou Plug)', place: 'Sala (TV/Rack) + Quartos', note: 'Use nos pontos estratégicos; mantenha tomadas comuns pretas nas demais bocas para economizar.', qty: 5, min: 55, max: 85, tag: 'essencial', selected: true, bought: false },
+
+      { id: 'cam_ext', cat: 'E. Câmeras Externas (Abrem ao vivo na Echo Show 15)', name: 'Câmera Externa IP66 (TP-Link Tapo C320WS/C520WS ou Intelbras iM5/iM7)', place: '1 na Varanda + 2 na Área Externa', note: 'Escolha TODAS da mesma marca. Visão noturna colorida, detecção de pessoas e integração oficial Alexa.', qty: 3, min: 250, max: 400, tag: 'seguranca', selected: true, bought: false },
+      { id: 'cam_sd', cat: 'E. Câmeras Externas (Abrem ao vivo na Echo Show 15)', name: 'Cartão microSD High Endurance 128 GB', place: '1 em cada câmera', note: 'Gravação contínua local 24h sem precisar pagar mensalidade de nuvem.', qty: 3, min: 70, max: 100, tag: 'seguranca', selected: true, bought: false },
+
+      { id: 'hub_zigbee', cat: 'F. Segurança Completa (8 Acessos + Alarme + Backup)', name: 'Hub Zigbee 3.0 Tuya / NEO Avant', place: 'Junto ao roteador (no Nobreak)', note: 'Conecta os 8 sensores + sirene no mesmo app NEO Avant/Smart Life e integra na Alexa.', qty: 1, min: 100, max: 150, tag: 'seguranca', selected: true, bought: false },
+      { id: 'sensores_8', cat: 'F. Segurança Completa (8 Acessos + Alarme + Backup)', name: 'Sensor Magnético Porta/Janela Zigbee 3.0 (Tuya / NEO Avant)', place: 'Todos os 8 acessos (portas e janelas)', note: 'Bateria dura 1–2 anos e resposta instantânea (evite sensores a bateria Wi-Fi).', qty: 8, min: 35, max: 55, tag: 'seguranca', selected: true, bought: false },
+      { id: 'sirene', cat: 'F. Segurança Completa (8 Acessos + Alarme + Backup)', name: 'Sirene Inteligente Tuya (90–100 dB)', place: 'Alto na parede central (Sala/Cozinha)', note: 'Dispara alarme alto quando qualquer sensor abrir no Modo Ausente ou Dormindo.', qty: 1, min: 90, max: 150, tag: 'seguranca', selected: true, bought: false },
+      { id: 'nobreak', cat: 'F. Segurança Completa (8 Acessos + Alarme + Backup)', name: 'Nobreak / Mini Nobreak (UPS) 600VA ou 12V', place: 'Modem + Roteador + Hub Zigbee', note: 'Mantém Wi-Fi e alertas funcionando no celular mesmo se faltar ou cortarem a luz.', qty: 1, min: 200, max: 450, tag: 'seguranca', selected: true, bought: false },
+      { id: 'fechadura', cat: 'F. Segurança Completa (8 Acessos + Alarme + Backup)', name: 'Fechadura Digital (Intelbras IFR/MFR 7000, Zemismart ou Aqara)', place: 'Porta principal da Sala', note: 'Trava automaticamente ao fechar; acesso por biometria, senha ou app.', qty: 1, min: 700, max: 1500, tag: 'seguranca', selected: true, bought: false },
+
+      { id: 'ir_univ', cat: 'G. Conforto & Expansão (Fase 2 — Opcionais)', name: 'Controle Remoto IR Universal Wi-Fi (Tuya / NEO Avant)', place: 'Ambientes com Ar-Condicionado / TV', note: 'Permite controlar temperatura do ar-condicionado e TV pela Alexa.', qty: 2, min: 60, max: 90, tag: 'opcional', selected: false, bought: false },
+      { id: 'presenca', cat: 'G. Conforto & Expansão (Fase 2 — Opcionais)', name: 'Sensor de Presença Zigbee (PIR ou mmWave)', place: 'BWC + Varanda', note: 'Luz acende sozinha ao entrar e apaga após alguns minutos sem movimento.', qty: 2, min: 80, max: 150, tag: 'opcional', selected: false, bought: false },
+      { id: 'led_ctrl', cat: 'G. Conforto & Expansão (Fase 2 — Opcionais)', name: 'Controladoras LED Tuya 24V (para 50m de fita LED COB)', place: '4 fontes no forro (QTO1, QTO2, SL, COZ)', note: 'Necessário apenas se quiser dimerizar ou mudar cor das fitas LED pela Alexa (senão liga direto no interruptor).', qty: 4, min: 60, max: 100, tag: 'opcional', selected: false, bought: false },
+    ];
+
+    const DEFAULT_CHECKLIST = [
+      { id: 'c1', text: 'Confirmar fio NEUTRO descendo em todas as caixas de interruptores (obrigatório na linha NEO Avant).', done: false },
+      { id: 'c2', text: 'Instalar caixa 4x4 (12x12 cm) na parede entre Sala e Cozinha para o interruptor de 8 botões.', done: false },
+      { id: 'c3', text: 'Deixar tomada 127V alta (~1,50 m do piso) atrás do local da Echo Show 15 para esconder a fonte e o cabo.', done: false },
+      { id: 'c4', text: 'Usar tomadas de 20A (nunca 10A) nos pontos 220V da Cozinha (geladeira, bancada, micro-ondas/airfryer).', done: false },
+      { id: 'c5', text: 'Dividir os 50m de fita de LED em fontes 24V independentes por ambiente (QTO 1, QTO 2, Sala, Cozinha) no forro.', done: false },
+      { id: 'c6', text: 'No BWC, não instalar interruptor touch IP20 dentro da área de vapor (usar ponto externo ou módulo relé no forro) e posicionar a Echo Pop longe do box.', done: false },
+      { id: 'c7', text: 'Configurar rede Wi-Fi 2,4 GHz dedicada no roteador para interruptores, tomadas, câmeras e portão.', done: false },
+      { id: 'c8', text: 'Ligar Modem + Roteador Wi-Fi + Hub Zigbee no mesmo Nobreak (UPS) para manter alertas sem energia.', done: false },
+      { id: 'c9', text: 'Ativar PIN de 4 dígitos por voz na Alexa para abertura do Portão Wi-Fi.', done: false },
+      { id: 'c10', text: 'Configurar todas as câmeras com cartão microSD High Endurance e testar "Alexa, mostre a varanda" na Echo Show 15.', done: false },
+    ];
+
+    let state = loadState();
+    let currentFilter = 'all';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items) && Array.isArray(parsed.checklist)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return {
+        items: DEFAULT_ITEMS.map(i => ({ ...i })),
+        checklist: DEFAULT_CHECKLIST.map(c => ({ ...c })),
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function formatBRL(v) {
+      return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+    }
+
+    function updateKPIs() {
+      const selected = state.items.filter(i => i.selected);
+      const totalUnits = selected.reduce((acc, i) => acc + i.qty, 0);
+      const totalMin = selected.reduce((acc, i) => acc + i.qty * i.min, 0);
+      const totalMax = selected.reduce((acc, i) => acc + i.qty * i.max, 0);
+      const boughtCount = selected.filter(i => i.bought).length;
+      const pct = selected.length ? Math.round((boughtCount / selected.length) * 100) : 0;
+
+      document.getElementById('kpi-selected').textContent = `${selected.length} itens`;
+      document.getElementById('kpi-units').textContent = `${totalUnits} unidades no total`;
+      document.getElementById('kpi-min').textContent = formatBRL(totalMin);
+      document.getElementById('kpi-max').textContent = formatBRL(totalMax);
+      document.getElementById('kpi-pct').textContent = `${pct}%`;
+      document.getElementById('kpi-bar').style.width = `${pct}%`;
+      document.getElementById('kpi-bought').textContent = `${boughtCount} de ${selected.length} comprados`;
+    }
+
+    function renderShoppingList() {
+      const container = document.getElementById('shopping-list');
+      container.innerHTML = '';
+
+      const filtered = state.items.filter(item => currentFilter === 'all' || item.tag === currentFilter);
+      const groups = {};
+      filtered.forEach(item => {
+        if (!groups[item.cat]) groups[item.cat] = [];
+        groups[item.cat].push(item);
+      });
+
+      Object.entries(groups).forEach(([catName, items]) => {
+        const catMin = items.filter(i => i.selected).reduce((a, i) => a + i.qty * i.min, 0);
+        const catMax = items.filter(i => i.selected).reduce((a, i) => a + i.qty * i.max, 0);
+
+        const card = document.createElement('div');
+        card.className = 'bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm';
+
+        const header = document.createElement('div');
+        header.className = 'px-4 sm:px-5 py-3.5 bg-[var(--content)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2';
+        header.innerHTML = `
+          <h3 class="text-sm font-bold text-[var(--foreground)]">${catName}</h3>
+          <span class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">${formatBRL(catMin)} – ${formatBRL(catMax)}</span>
+        `;
+        card.appendChild(header);
+
+        const list = document.createElement('div');
+        list.className = 'divide-y divide-[var(--border)]';
+
+        items.forEach(item => {
+          const row = document.createElement('div');
+          row.className = `p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${!item.selected ? 'opacity-55' : ''}`;
+
+          const tagBadge = item.tag === 'seguranca'
+            ? `<span class="px-2 py-0.5 rounded text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">Segurança</span>`
+            : item.tag === 'opcional'
+            ? `<span class="px-2 py-0.5 rounded text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)]">Opcional</span>`
+            : `<span class="px-2 py-0.5 rounded text-xs font-medium bg-[var(--secondary)] text-[var(--primary)]">Essencial</span>`;
+
+          row.innerHTML = `
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <label class="mt-0.5 flex items-center cursor-pointer no-print" title="Incluir no orçamento">
+                <input type="checkbox" data-action="select" data-id="${item.id}" ${item.selected ? 'checked' : ''} class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
+              </label>
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-semibold ${item.bought ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">${item.name}</span>
+                  ${tagBadge}
+                </div>
+                <div class="text-xs text-[var(--primary)] font-medium">Local: ${item.place}</div>
+                <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${item.note}</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--border)]">
+              <div class="flex items-center gap-1.5 no-print">
+                <button type="button" data-action="dec" data-id="${item.id}" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-bold hover:border-[var(--primary)] cursor-pointer">−</button>
+                <span class="w-7 text-center text-xs font-mono font-semibold tabular-nums">${item.qty}</span>
+                <button type="button" data-action="inc" data-id="${item.id}" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-bold hover:border-[var(--primary)] cursor-pointer">+</button>
+              </div>
+              <div class="text-right min-w-[125px]">
+                <div class="text-xs font-bold font-mono tabular-nums">${formatBRL(item.qty * item.min)} – ${formatBRL(item.qty * item.max)}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${item.qty}x (${formatBRL(item.min)}–${formatBRL(item.max)})</div>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] no-print">
+                <input type="checkbox" data-action="bought" data-id="${item.id}" ${item.bought ? 'checked' : ''} class="accent-[var(--success)] cursor-pointer" />
+                <span>Comprado</span>
+              </label>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+
+        card.appendChild(list);
+        container.appendChild(card);
+      });
+
+      updateKPIs();
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('tech-checklist');
+      container.innerHTML = '';
+      const doneCount = state.checklist.filter(c => c.done).length;
+      document.getElementById('checklist-count').textContent = `${doneCount} / ${state.checklist.length} concluídos`;
+
+      state.checklist.forEach(item => {
+        const label = document.createElement('label');
+        label.className = 'flex items-start gap-3 p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)] transition';
+        label.innerHTML = `
+          <input type="checkbox" data-check="${item.id}" ${item.done ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-[var(--success)] cursor-pointer shrink-0" />
+          <span class="text-xs sm:text-sm leading-relaxed ${item.done ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">${item.text}</span>
+        `;
+        container.appendChild(label);
+      });
+    }
+
+    document.getElementById('shopping-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const item = state.items.find(i => i.id === btn.dataset.id);
+      if (!item) return;
+
+      if (btn.dataset.action === 'inc') item.qty = Math.min(30, item.qty + 1);
+      else if (btn.dataset.action === 'dec') item.qty = Math.max(1, item.qty - 1);
+      else return;
+
+      saveState();
+      renderShoppingList();
+    });
+
+    document.getElementById('shopping-list').addEventListener('change', (e) => {
+      const input = e.target.closest('input[data-action]');
+      if (!input) return;
+      const item = state.items.find(i => i.id === input.dataset.id);
+      if (!item) return;
+
+      if (input.dataset.action === 'select') item.selected = input.checked;
+      if (input.dataset.action === 'bought') item.bought = input.checked;
+
+      saveState();
+      renderShoppingList();
+    });
+
+    document.getElementById('tech-checklist').addEventListener('change', (e) => {
+      const input = e.target.closest('input[data-check]');
+      if (!input) return;
+      const item = state.checklist.find(c => c.id === input.dataset.check);
+      if (!item) return;
+      item.done = input.checked;
+      saveState();
+      renderChecklist();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          const active = b.dataset.filter === currentFilter;
+          b.className = active
+            ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+            : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer';
+        });
+        renderShoppingList();
+      });
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === target ? 'true' : 'false'));
+        document.querySelectorAll('.tab-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    function updateThemeBtn() {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('btn-theme').textContent = isDark ? '☀️ Modo Claro' : '🌙 Modo Escuro';
+    }
+
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      localStorage.setItem('casa_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      updateThemeBtn();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      state = {
+        items: DEFAULT_ITEMS.map(i => ({ ...i })),
+        checklist: DEFAULT_CHECKLIST.map(c => ({ ...c })),
+      };
+      saveState();
+      renderShoppingList();
+      renderChecklist();
+    });
+
+    updateThemeBtn();
+    renderShoppingList();
+    renderChecklist();
+  </script>
+</body>
+</html>
